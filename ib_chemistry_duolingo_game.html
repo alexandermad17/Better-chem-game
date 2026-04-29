@@ -1,0 +1,413 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+#app { max-width: 680px; margin: 0 auto; padding: 1rem; }
+.screen { display: none; }
+.screen.active { display: block; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 1rem; }
+.topic-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1rem; cursor: pointer; text-align: center; transition: transform 0.1s, border-color 0.1s; }
+.topic-card:hover { transform: translateY(-2px); border-color: var(--color-border-primary); }
+.topic-icon { font-size: 28px; margin-bottom: 8px; }
+.topic-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.topic-progress { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; }
+.progress-bar { width: 100%; height: 6px; background: var(--color-background-secondary); border-radius: 3px; margin-top: 6px; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.back-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 12px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); }
+.back-btn:hover { background: var(--color-background-secondary); }
+.q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.q-topic-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+.hearts { font-size: 14px; color: #E24B4A; letter-spacing: 2px; }
+.xp-bar-wrap { margin-bottom: 1.5rem; }
+.xp-bar-bg { height: 8px; background: var(--color-background-secondary); border-radius: 4px; }
+.xp-bar-fill { height: 8px; border-radius: 4px; background: #639922; transition: width 0.4s; }
+.q-num { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.question-text { font-size: 16px; font-weight: 500; color: var(--color-text-primary); line-height: 1.6; margin-bottom: 1.5rem; }
+.q-image { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 1rem; margin-bottom: 1rem; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-secondary); white-space: pre; overflow-x: auto; }
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem; }
+.option-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 14px 18px; cursor: pointer; text-align: left; font-size: 14px; color: var(--color-text-primary); transition: all 0.15s; display: flex; align-items: center; gap: 12px; }
+.option-btn:hover:not(:disabled) { border-color: #378ADD; background: #E6F1FB; color: #0C447C; }
+.option-btn.correct { border-color: #3B6D11; background: #EAF3DE; color: #27500A; }
+.option-btn.wrong { border-color: #A32D2D; background: #FCEBEB; color: #791F1F; }
+.option-btn.reveal { border-color: #3B6D11; background: #EAF3DE; color: #27500A; }
+.option-letter { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+.feedback-box { border-radius: var(--border-radius-lg); padding: 14px 18px; margin-bottom: 1rem; font-size: 14px; line-height: 1.6; }
+.feedback-box.correct { background: #EAF3DE; border: 0.5px solid #97C459; color: #27500A; }
+.feedback-box.wrong { background: #FCEBEB; border: 0.5px solid #F09595; color: #791F1F; }
+.next-btn { width: 100%; padding: 14px; border: none; border-radius: var(--border-radius-lg); font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.next-btn.correct { background: #639922; color: #EAF3DE; }
+.next-btn.wrong { background: #E24B4A; color: #FCEBEB; }
+.next-btn:hover { opacity: 0.9; }
+.subtopic-list { display: flex; flex-direction: column; gap: 8px; margin-top: 1rem; }
+.subtopic-item { display: flex; align-items: center; gap: 12px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 14px 18px; cursor: pointer; transition: all 0.15s; }
+.subtopic-item:hover { border-color: var(--color-border-primary); transform: translateX(2px); }
+.subtopic-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.subtopic-info { flex: 1; }
+.subtopic-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.subtopic-count { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.result-screen { text-align: center; padding: 2rem 1rem; }
+.result-circle { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 500; margin: 0 auto 1.5rem; }
+.stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 1.5rem 0; }
+.stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem; text-align: center; }
+.stat-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.stat-lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 4px; }
+.home-title { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.home-sub { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.streak-bar { display: flex; align-items: center; gap: 10px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 1.5rem; font-size: 13px; color: var(--color-text-secondary); }
+.streak-fire { font-size: 18px; }
+.level-badge { display: inline-flex; align-items: center; gap: 6px; background: #EEEDFE; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 500; color: #3C3489; margin-bottom: 1rem; }
+</style>
+
+<div id="app">
+  <div id="home" class="screen active">
+    <div class="level-badge">IB Chemistry SL/HL</div>
+    <div class="home-title">IB Chemistry Review</div>
+    <div class="home-sub">Master every topic from past IB exams</div>
+    <div class="streak-bar">
+      <span class="streak-fire">🔥</span>
+      <span id="streak-text">0 day streak</span>
+      <span style="margin-left:auto; font-weight:500; color:var(--color-text-primary);" id="total-xp-display">0 XP</span>
+    </div>
+    <div class="topic-grid" id="topic-grid"></div>
+  </div>
+
+  <div id="subtopic-screen" class="screen">
+    <div class="header">
+      <button class="back-btn" onclick="showHome()">← Back</button>
+      <span id="st-topic-title" style="font-weight:500; font-size:15px; color:var(--color-text-primary);"></span>
+    </div>
+    <div class="subtopic-list" id="subtopic-list"></div>
+  </div>
+
+  <div id="quiz-screen" class="screen">
+    <div class="header">
+      <button class="back-btn" onclick="showHome()">✕</button>
+      <div style="flex:1;">
+        <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-bar" style="width:0%"></div></div>
+      </div>
+      <span class="hearts" id="hearts-display">♥ ♥ ♥</span>
+    </div>
+    <div class="q-header">
+      <span class="q-topic-badge" id="q-badge" style="background:#EEEDFE;color:#3C3489;"></span>
+      <span class="q-num" id="q-num"></span>
+    </div>
+    <div class="question-text" id="q-text"></div>
+    <div class="q-image" id="q-image" style="display:none;"></div>
+    <div class="options" id="options"></div>
+    <div id="feedback" style="display:none;"></div>
+    <button class="next-btn" id="next-btn" style="display:none;" onclick="nextQuestion()">Continue</button>
+  </div>
+
+  <div id="result-screen" class="screen">
+    <div class="result-screen">
+      <div class="result-circle" id="result-circle"></div>
+      <div style="font-size:20px; font-weight:500; margin-bottom:6px;" id="result-title"></div>
+      <div style="font-size:14px; color:var(--color-text-secondary); margin-bottom:1.5rem;" id="result-sub"></div>
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-val" id="r-correct"></div><div class="stat-lbl">Correct</div></div>
+        <div class="stat-card"><div class="stat-val" id="r-xp"></div><div class="stat-lbl">XP earned</div></div>
+        <div class="stat-card"><div class="stat-val" id="r-acc"></div><div class="stat-lbl">Accuracy</div></div>
+      </div>
+      <button class="next-btn correct" onclick="showHome()" style="margin-bottom:10px;">Back to topics</button>
+      <button class="next-btn" style="background:var(--color-background-secondary);color:var(--color-text-primary);border:0.5px solid var(--color-border-secondary);" onclick="retrySession()">Try again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = {
+  stoichiometry: [
+    { q: "What is the molar mass of Ca(NO₃)₂?", opts: ["164 g/mol","148 g/mol","132 g/mol","180 g/mol"], ans: 0, exp: "Ca=40, N=14×2=28, O=16×6=96. Total = 40+28+96 = 164 g/mol." },
+    { q: "A sample of 4.4 g of CO₂ contains how many moles?", opts: ["0.1 mol","0.2 mol","0.4 mol","1.0 mol"], ans: 0, exp: "Molar mass CO₂ = 44 g/mol. 4.4/44 = 0.10 mol." },
+    { q: "How many atoms are in 0.5 mol of Fe?", opts: ["3.01 × 10²³","6.02 × 10²³","1.20 × 10²⁴","1.51 × 10²³"], ans: 0, exp: "0.5 × 6.02 × 10²³ = 3.01 × 10²³ atoms." },
+    { q: "In the reaction 2H₂ + O₂ → 2H₂O, if 4 mol H₂ reacts with excess O₂, how many moles of H₂O are produced?", opts: ["4 mol","2 mol","6 mol","8 mol"], ans: 0, exp: "Molar ratio H₂:H₂O = 2:2 = 1:1. So 4 mol H₂ → 4 mol H₂O." },
+    { q: "A compound contains 40.0% C, 6.67% H, 53.3% O by mass. What is its empirical formula?", opts: ["CH₂O","CH₄O","C₂H₄O","C₂H₂O"], ans: 0, exp: "Divide by atomic mass: C=40/12=3.33, H=6.67/1=6.67, O=53.3/16=3.33. Ratio 1:2:1 → CH₂O." },
+    { q: "What volume does 2.0 mol of an ideal gas occupy at STP (0°C, 100 kPa)?", opts: ["44.8 L","22.4 L","11.2 L","33.6 L"], ans: 0, exp: "At STP (IUPAC), 1 mol = 22.7 L. 2.0 × 22.7 ≈ 44.8 L." },
+    { q: "If 10.0 g of CaCO₃ decomposes completely (CaCO₃ → CaO + CO₂), what mass of CO₂ is produced?", opts: ["4.40 g","5.60 g","10.0 g","2.20 g"], ans: 0, exp: "Molar mass CaCO₃=100. Moles=0.10. CO₂ molar mass=44. Mass=0.10×44=4.40 g." },
+    { q: "What is the percentage yield if 8.0 g of a product is obtained when the theoretical yield is 10.0 g?", opts: ["80%","75%","85%","90%"], ans: 0, exp: "% yield = (actual/theoretical)×100 = (8.0/10.0)×100 = 80%." },
+    { q: "Which reagent is the limiting reagent when 3 mol of N₂ reacts with 6 mol of H₂ in the reaction N₂ + 3H₂ → 2NH₃?", opts: ["H₂","N₂","Both are equal","Neither"], ans: 0, exp: "3 mol N₂ needs 9 mol H₂, but only 6 mol H₂ available. H₂ is limiting." },
+    { q: "What is the concentration of a solution made by dissolving 5.85 g of NaCl in 500 cm³ of water?", opts: ["0.200 mol/L","0.100 mol/L","0.400 mol/L","1.00 mol/L"], ans: 0, exp: "Molar mass NaCl=58.5. Moles=5.85/58.5=0.100 mol. Concentration=0.100/0.500=0.200 mol/L." }
+  ],
+  atomic: [
+    { q: "Which quantum number describes the shape of an atomic orbital?", opts: ["l (azimuthal)","n (principal)","mₗ (magnetic)","mₛ (spin)"], ans: 0, exp: "The azimuthal quantum number l determines the shape: l=0 is s, l=1 is p, l=2 is d." },
+    { q: "What is the electron configuration of Fe²⁺?", opts: ["[Ar] 3d⁶","[Ar] 3d⁶ 4s²","[Ar] 3d⁴","[Ar] 3d⁸"], ans: 0, exp: "Fe is [Ar] 3d⁶ 4s². Fe²⁺ loses the 4s² electrons first, giving [Ar] 3d⁶." },
+    { q: "Which series of the hydrogen emission spectrum occurs in the visible region?", opts: ["Balmer","Lyman","Paschen","Brackett"], ans: 0, exp: "The Balmer series (transitions to n=2) falls in the visible region (400–700 nm)." },
+    { q: "What does the first ionisation energy measure?", opts: ["Energy to remove 1 electron from a gaseous atom","Energy to form 1 mol of ions in solution","Energy released when an electron is added","Energy to break all bonds in a molecule"], ans: 0, exp: "First ionisation energy: X(g) → X⁺(g) + e⁻. It measures energy needed to remove the outermost electron from a gaseous atom." },
+    { q: "Across period 3 (Na to Ar), the first ionisation energy generally increases. Which element has an unexpectedly lower IE₁ than phosphorus?", opts: ["Sulfur","Silicon","Chlorine","Argon"], ans: 0, exp: "Sulfur has a lower IE₁ than phosphorus because its paired electron in the 3p subshell experiences extra repulsion, making it easier to remove." },
+    { q: "The 4th ionisation energy of an element is much higher than the 3rd. In which group is this element?", opts: ["Group 13","Group 3","Group 14","Group 12"], ans: 0, exp: "A large jump after the 3rd ionisation energy means 3 outer electrons exist before hitting the stable core — Group 13." },
+    { q: "How many orbitals are in the 3d subshell?", opts: ["5","3","7","1"], ans: 0, exp: "The d subshell has l=2, so mₗ = -2,-1,0,+1,+2 → 5 orbitals." },
+    { q: "What is the maximum number of electrons that can occupy the n=3 shell?", opts: ["18","8","2","32"], ans: 0, exp: "Max electrons in shell n = 2n². For n=3: 2(9) = 18 electrons." },
+    { q: "Which property is directly related to the energy of a photon of electromagnetic radiation?", opts: ["Frequency","Wavelength","Amplitude","Speed"], ans: 0, exp: "E = hf. Energy is directly proportional to frequency, not wavelength." },
+    { q: "What does the convergence of lines in the hydrogen emission spectrum indicate?", opts: ["Ionisation energy","Ground state energy","Electron affinity","Atomic radius"], ans: 0, exp: "Lines converge as transitions approach the ionisation limit, so the convergence point corresponds to the ionisation energy." }
+  ],
+  bonding: [
+    { q: "Which type of bond results from the electrostatic attraction between a cation and a sea of delocalised electrons?", opts: ["Metallic","Ionic","Covalent","Coordinate"], ans: 0, exp: "Metallic bonding involves positive metal ions surrounded by delocalised electrons." },
+    { q: "What is the shape of a water molecule?", opts: ["Bent (V-shaped)","Linear","Trigonal planar","Tetrahedral"], ans: 0, exp: "O has 2 bonding pairs + 2 lone pairs. Electron geometry is tetrahedral but molecular shape is bent (~104.5°)." },
+    { q: "What type of intermolecular force exists between HF molecules?", opts: ["Hydrogen bonding","London dispersion only","Dipole-dipole only","Ionic bonding"], ans: 0, exp: "HF has a highly electronegative F bonded to H, enabling hydrogen bonding — the strongest type of intermolecular force shown here." },
+    { q: "Which molecule has a bond angle of approximately 120°?", opts: ["BF₃","NH₃","H₂O","CH₄"], ans: 0, exp: "BF₃ is trigonal planar (3 bonding pairs, 0 lone pairs on B), giving 120° bond angles." },
+    { q: "What is the hybridisation of carbon in ethyne (acetylene, C₂H₂)?", opts: ["sp","sp²","sp³","sp³d"], ans: 0, exp: "Each C in C₂H₂ forms 2 sigma bonds (one to H, one to C) and a triple bond. Linear geometry → sp hybridisation." },
+    { q: "Which of the following has the highest boiling point due to stronger intermolecular forces?", opts: ["HF","HCl","HBr","HI"], ans: 0, exp: "HF forms hydrogen bonds (very strong), giving it a much higher boiling point than the other hydrogen halides." },
+    { q: "In an ionic compound, which factor most increases lattice enthalpy?", opts: ["Higher ionic charge","Larger ionic radius","Lower melting point","Greater electronegativity difference"], ans: 0, exp: "Lattice enthalpy increases with higher ionic charge and smaller ionic radius. Higher charge has the greatest effect." },
+    { q: "Which molecule is non-polar despite having polar bonds?", opts: ["CCl₄","CHCl₃","H₂O","NH₃"], ans: 0, exp: "CCl₄ is tetrahedral and symmetrical, so the C-Cl dipoles cancel out, making the molecule non-polar overall." },
+    { q: "What does a Lewis (electron dot) structure primarily show?", opts: ["Bonding and lone pair electrons","3D molecular geometry","Bond lengths","Formal charges only"], ans: 0, exp: "Lewis structures show all valence electrons including bonding pairs and lone pairs." },
+    { q: "Which of the following best describes a dative (coordinate) covalent bond?", opts: ["Both electrons come from one atom","Each atom donates one electron","Electrons are transferred permanently","No electrons are shared"], ans: 0, exp: "A dative bond is formed when one atom donates both electrons to form a shared pair, e.g. NH₄⁺ formation from NH₃ + H⁺." }
+  ],
+  energetics: [
+    { q: "A reaction has ΔH = −200 kJ/mol. Which term best describes it?", opts: ["Exothermic","Endothermic","Thermoneutral","Adiabatic"], ans: 0, exp: "Negative ΔH means heat is released to surroundings — the reaction is exothermic." },
+    { q: "Using Hess's Law, if ΔH for A→B is +50 kJ and B→C is −120 kJ, what is ΔH for A→C?", opts: ["−70 kJ","−170 kJ","+170 kJ","+70 kJ"], ans: 0, exp: "Hess's Law: ΔH(A→C) = ΔH(A→B) + ΔH(B→C) = +50 + (−120) = −70 kJ." },
+    { q: "The standard enthalpy of combustion of methane is −890 kJ/mol. What does this mean?", opts: ["1 mol CH₄ releases 890 kJ when burned in excess O₂","1 mol CH₄ absorbs 890 kJ","890 kJ forms 1 mol CH₄","890 kJ breaks all bonds in CH₄"], ans: 0, exp: "Standard enthalpy of combustion: 890 kJ released per mole of CH₄ fully combusted." },
+    { q: "Which equation defines the standard enthalpy of formation of CO₂?", opts: ["C(s) + O₂(g) → CO₂(g)","CO(g) + ½O₂(g) → CO₂(g)","2C(s) + 2O₂(g) → 2CO₂(g)","C(g) + O₂(g) → CO₂(g)"], ans: 0, exp: "Formation enthalpy: 1 mol product from elements in standard states. C must be graphite (solid) at standard conditions." },
+    { q: "Bond enthalpy calculations give an approximate ΔH because:", opts: ["Bond enthalpies are average values","Molecules are always in the gas phase","Temperature is always 298 K","Entropy is ignored"], ans: 0, exp: "Bond enthalpies are mean values averaged across many different compounds, so they give approximations." },
+    { q: "A student dissolves NaOH in water and the solution gets warm. What are the signs of q (heat) and ΔH?", opts: ["q>0 for surroundings; ΔH<0","q<0 for surroundings; ΔH>0","q>0 for surroundings; ΔH>0","q<0 for surroundings; ΔH<0"], ans: 0, exp: "Exothermic reaction: heat flows to surroundings (q>0 for surroundings), system loses enthalpy (ΔH<0)." },
+    { q: "Using q = mcΔT, if 100 g of water heats from 20°C to 30°C, how much heat is absorbed? (c = 4.18 J/g·K)", opts: ["4180 J","418 J","41800 J","418000 J"], ans: 0, exp: "q = 100 × 4.18 × 10 = 4180 J." },
+    { q: "Which term describes the enthalpy change when 1 mol of a substance is completely burned in excess oxygen at standard conditions?", opts: ["Standard enthalpy of combustion","Standard enthalpy of formation","Bond dissociation enthalpy","Lattice enthalpy"], ans: 0, exp: "Standard enthalpy of combustion refers specifically to complete burning of 1 mol at standard conditions." },
+    { q: "ΔG = ΔH − TΔS. A reaction is spontaneous at all temperatures when:", opts: ["ΔH < 0 and ΔS > 0","ΔH > 0 and ΔS > 0","ΔH < 0 and ΔS < 0","ΔH > 0 and ΔS < 0"], ans: 0, exp: "ΔG = ΔH − TΔS < 0 always when ΔH is negative and ΔS is positive, making TΔS positive and subtracting a positive from negative." },
+    { q: "The Born-Haber cycle is used to calculate which quantity?", opts: ["Lattice enthalpy","Bond enthalpy","Entropy change","Gibbs energy"], ans: 0, exp: "The Born-Haber cycle applies Hess's Law to determine lattice enthalpy indirectly from measurable quantities." }
+  ],
+  kinetics: [
+    { q: "According to collision theory, a chemical reaction occurs when particles collide with:", opts: ["Sufficient energy and correct orientation","Any energy","Sufficient energy alone","Correct orientation alone"], ans: 0, exp: "Collision theory requires both sufficient activation energy AND correct orientation for a reaction to occur." },
+    { q: "A catalyst increases reaction rate by:", opts: ["Providing an alternative pathway with lower Eₐ","Increasing the activation energy","Increasing temperature","Shifting equilibrium to products"], ans: 0, exp: "Catalysts work by providing an alternative pathway with lower activation energy, increasing the fraction of effective collisions." },
+    { q: "How does increasing temperature affect reaction rate?", opts: ["More particles exceed Eₐ; rate increases","Activation energy decreases","Particles move slower","Concentration increases"], ans: 0, exp: "Higher temperature shifts the Maxwell-Boltzmann distribution — more particles have energy ≥ Eₐ, increasing reaction rate." },
+    { q: "The rate law for a reaction is rate = k[A]²[B]. If [A] doubles and [B] is constant, the rate:", opts: ["Quadruples","Doubles","Stays the same","Increases 8×"], ans: 0, exp: "Rate ∝ [A]². If [A] doubles, rate increases by 2² = 4 times (quadruples)." },
+    { q: "What is the overall order of a reaction with rate = k[X][Y]²?", opts: ["3rd order","2nd order","1st order","4th order"], ans: 0, exp: "Overall order = sum of exponents = 1 + 2 = 3rd order." },
+    { q: "On a Maxwell-Boltzmann distribution, a catalyst shifts the:", opts: ["Activation energy to a lower value on the x-axis","Curve peak to higher energy","Distribution to higher temperatures","Activation energy to a higher value"], ans: 0, exp: "A catalyst lowers activation energy — shown as the Eₐ line moving left on the distribution, not changing the distribution itself." },
+    { q: "How does increasing concentration affect reaction rate?", opts: ["More frequent collisions between particles","Higher activation energy","Increased particle size","Lower temperature required"], ans: 0, exp: "Higher concentration → more particles per unit volume → more frequent collisions → faster reaction rate." },
+    { q: "The half-life of a first-order reaction is 20 minutes. After 60 minutes, what fraction of the original substance remains?", opts: ["1/8","1/4","1/6","1/3"], ans: 0, exp: "Three half-lives pass in 60 min. After each half-life, half remains: 1→1/2→1/4→1/8." },
+    { q: "Which statement about the Arrhenius equation is correct?", opts: ["k increases exponentially with temperature","k is independent of temperature","Higher Eₐ means faster reaction","A (pre-exponential factor) changes with temperature"], ans: 0, exp: "k = Ae^(-Ea/RT). As T increases, the exponent becomes less negative, so k increases exponentially." },
+    { q: "If a reaction is zero order with respect to reactant A, the rate:", opts: ["Does not depend on [A]","Doubles when [A] doubles","Quadruples when [A] doubles","Halves when [A] halves"], ans: 0, exp: "Zero order means rate = k[A]⁰ = k. The rate is constant and independent of [A]." }
+  ],
+  equilibrium: [
+    { q: "For the reaction N₂(g) + 3H₂(g) ⇌ 2NH₃(g), what is the expression for Kc?", opts: ["Kc = [NH₃]²/([N₂][H₂]³)","Kc = [N₂][H₂]³/[NH₃]²","Kc = [NH₃]/([N₂][H₂])","Kc = 2[NH₃]/([N₂]·3[H₂])"], ans: 0, exp: "Kc = [products]^(stoich) / [reactants]^(stoich) = [NH₃]² / ([N₂][H₂]³)." },
+    { q: "Le Chatelier's principle states that if a system at equilibrium is disturbed:", opts: ["It shifts to counteract the disturbance","It shifts in the direction of the disturbance","It remains unchanged","It always shifts to produce more products"], ans: 0, exp: "Le Chatelier's principle: a system at equilibrium responds to oppose any imposed change, restoring a new equilibrium." },
+    { q: "For the endothermic reaction A ⇌ B, increasing temperature:", opts: ["Shifts equilibrium to the right; Kc increases","Shifts equilibrium to the left; Kc decreases","Does not change equilibrium position","Shifts right; Kc unchanged"], ans: 0, exp: "For endothermic reactions, heat is a reactant. Adding heat shifts equilibrium right and increases Kc." },
+    { q: "Adding an inert gas at constant volume to a gaseous equilibrium mixture:", opts: ["Has no effect on equilibrium position","Shifts equilibrium to the side with fewer moles","Shifts equilibrium to the side with more moles","Increases Kc"], ans: 0, exp: "Adding an inert gas at constant volume does not change partial pressures of reactants/products, so equilibrium is unaffected." },
+    { q: "Kp and Kc are related by: Kp = Kc(RT)^Δn. What is Δn for N₂ + 3H₂ ⇌ 2NH₃?", opts: ["−2","−1","+2","+4"], ans: 0, exp: "Δn = moles gaseous products − moles gaseous reactants = 2 − (1+3) = −2." },
+    { q: "If Q < Kc, the reaction will:", opts: ["Proceed forward to reach equilibrium","Proceed in reverse","Already be at equilibrium","Reach equilibrium instantly"], ans: 0, exp: "Q < Kc means the reaction quotient is less than equilibrium constant — more product must form, so reaction proceeds forward." },
+    { q: "A catalyst is added to a reaction at equilibrium. What happens?", opts: ["Equilibrium is reached faster; Kc unchanged","Kc increases","Equilibrium shifts to products","Temperature increases"], ans: 0, exp: "A catalyst speeds up both forward and reverse reactions equally, so equilibrium is reached faster but Kc and position don't change." },
+    { q: "Increasing pressure on the equilibrium: 2SO₂(g) + O₂(g) ⇌ 2SO₃(g) will:", opts: ["Shift equilibrium to the right","Shift equilibrium to the left","Have no effect","Only affect Kp"], ans: 0, exp: "Reactant side: 3 mol gas. Product side: 2 mol gas. Increased pressure favours fewer moles — shifts right." },
+    { q: "At 298 K, Kc = 4.0 × 10⁻¹⁰ for a reaction. This means:", opts: ["Reactants are strongly favoured at equilibrium","Products are strongly favoured","Equal amounts of reactants and products","Reaction is at standard conditions"], ans: 0, exp: "Very small Kc (<<1) means very little product forms at equilibrium — reactants are strongly favoured." },
+    { q: "Which of the following changes the value of Kc?", opts: ["Change in temperature","Change in concentration","Change in pressure","Addition of a catalyst"], ans: 0, exp: "Kc depends only on temperature. Concentration, pressure, and catalysts change rates or positions but not Kc." }
+  ],
+  acids: [
+    { q: "According to the Brønsted-Lowry theory, an acid is:", opts: ["A proton donor","A proton acceptor","An electron pair acceptor","A substance that increases [OH⁻]"], ans: 0, exp: "Brønsted-Lowry definition: an acid donates protons (H⁺) and a base accepts protons." },
+    { q: "What is the pH of a 0.01 mol/L strong acid HCl?", opts: ["2","12","−2","7"], ans: 0, exp: "HCl fully dissociates. [H⁺] = 0.01 mol/L. pH = −log(0.01) = 2." },
+    { q: "The Kw of water at 25°C is 1.0 × 10⁻¹⁴. What is the pOH of a solution with [OH⁻] = 0.001 mol/L?", opts: ["3","11","7","14"], ans: 0, exp: "pOH = −log[OH⁻] = −log(0.001) = 3." },
+    { q: "Which is a conjugate acid-base pair?", opts: ["NH₃ / NH₄⁺","H₂O / OH⁻ both","HCl / NaOH","H₂SO₄ / H₂SO₃"], ans: 0, exp: "NH₃ and NH₄⁺ differ by one proton — NH₄⁺ is the conjugate acid of the base NH₃." },
+    { q: "A buffer solution resists changes in pH when small amounts of acid or base are added. A typical buffer contains:", opts: ["A weak acid and its conjugate base","A strong acid and strong base","Water only","Equal moles of HCl and NaOH"], ans: 0, exp: "A buffer consists of a weak acid and its conjugate base (or weak base and conjugate acid), which can neutralise added H⁺ or OH⁻." },
+    { q: "At the equivalence point of a strong acid-strong base titration, the pH is:", opts: ["7","Less than 7","Greater than 7","Equal to pKa"], ans: 0, exp: "Strong acid + strong base → salt + water. The resulting salt doesn't hydrolyse, so pH = 7 at the equivalence point." },
+    { q: "Which indicator would be most suitable for a weak acid-strong base titration?", opts: ["Phenolphthalein (range 8.2–10.0)","Methyl orange (range 3.1–4.4)","Litmus","Universal indicator"], ans: 0, exp: "The equivalence point of a weak acid-strong base titration is above pH 7. Phenolphthalein's range (8.2–10) covers this region." },
+    { q: "The Ka of a weak acid is 1.0 × 10⁻⁵. What is its pKa?", opts: ["5","−5","10","0.1"], ans: 0, exp: "pKa = −log Ka = −log(1.0 × 10⁻⁵) = 5." },
+    { q: "Lewis acid-base theory extends Brønsted-Lowry by defining acids as:", opts: ["Electron pair acceptors","Proton donors","Electron pair donors","Proton acceptors"], ans: 0, exp: "Lewis acid = electron pair acceptor. This broader definition includes species like BF₃ and Al³⁺ that have no ionisable proton." },
+    { q: "Which salt solution would be acidic?", opts: ["NH₄Cl","NaCl","K₂SO₄","Na₂CO₃"], ans: 0, exp: "NH₄Cl is formed from a weak base (NH₃) and strong acid (HCl). The NH₄⁺ ion hydrolyses to give an acidic solution." }
+  ],
+  redox: [
+    { q: "In the reaction Zn + CuSO₄ → ZnSO₄ + Cu, which species is oxidised?", opts: ["Zn","Cu²⁺","SO₄²⁻","Cu"], ans: 0, exp: "Zn loses electrons (0 → +2), so Zn is oxidised. Cu²⁺ gains electrons and is reduced." },
+    { q: "What is the oxidation state of Mn in KMnO₄?", opts: ["+7","+4","+2","+6"], ans: 0, exp: "K=+1, O=−2(×4=−8). KMnO₄: +1 + Mn + (−8) = 0, so Mn = +7." },
+    { q: "In a galvanic cell, the anode is where:", opts: ["Oxidation occurs","Reduction occurs","Cations are deposited","Current enters from outside"], ans: 0, exp: "In a galvanic (voltaic) cell, oxidation occurs at the anode. The anode is negative in a galvanic cell." },
+    { q: "Which of the following is the strongest reducing agent based on standard electrode potentials?", opts: ["Li (E° = −3.04 V)","Zn (E° = −0.76 V)","Cu (E° = +0.34 V)","Fe (E° = −0.44 V)"], ans: 0, exp: "The most negative standard electrode potential means it has the greatest tendency to be oxidised — Li is the strongest reducing agent." },
+    { q: "What is the oxidation state of S in H₂SO₄?", opts: ["+6","+4","+2","−2"], ans: 0, exp: "H=+1(×2=+2), O=−2(×4=−8). +2 + S − 8 = 0, so S = +6." },
+    { q: "In electrolysis of molten NaCl, which product forms at the cathode?", opts: ["Sodium metal","Chlorine gas","Oxygen gas","Hydrogen gas"], ans: 0, exp: "At the cathode (negative electrode), reduction occurs: Na⁺ + e⁻ → Na. Sodium is deposited." },
+    { q: "The standard cell potential (E°cell) for a spontaneous reaction is:", opts: ["Positive","Negative","Zero","Greater than 2 V"], ans: 0, exp: "A positive E°cell means the reaction is spontaneous (ΔG° = −nFE°cell < 0 when E°cell > 0)." },
+    { q: "How many moles of electrons are transferred when 1 mol of Cr²O₇²⁻ is reduced to Cr³⁺ in acidic solution?", opts: ["6","2","3","12"], ans: 0, exp: "Cr₂O₇²⁻: each Cr goes from +6 to +3 (gain of 3e⁻). Two Cr atoms → 6 electrons transferred total." },
+    { q: "Which equation correctly represents a half-reaction for the reduction of MnO₄⁻ to Mn²⁺ in acidic solution?", opts: ["MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O","MnO₄⁻ + 5e⁻ → Mn²⁺","MnO₄⁻ + 4H⁺ + 3e⁻ → Mn²⁺ + 2H₂O","MnO₄⁻ + 8H⁺ + 7e⁻ → Mn²⁺ + 4H₂O"], ans: 0, exp: "MnO₄⁻ → Mn²⁺: Mn goes +7→+2 (gain 5e⁻). 4 O atoms need 8H⁺ to form 4H₂O. Balance: MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O." },
+    { q: "What is the purpose of a salt bridge in a galvanic cell?", opts: ["Complete the circuit and maintain electrical neutrality","Increase the voltage","Prevent oxidation of electrodes","Speed up the reaction"], ans: 0, exp: "A salt bridge allows ions to flow between half-cells, completing the circuit and maintaining electrical neutrality in each half-cell." }
+  ],
+  organic: [
+    { q: "What type of reaction occurs when bromine water reacts with an alkene?", opts: ["Electrophilic addition","Nucleophilic substitution","Radical substitution","Elimination"], ans: 0, exp: "Alkenes undergo electrophilic addition: the C=C π electrons attract Br₂ (electrophile), adding across the double bond. Bromine water decolourises." },
+    { q: "Which functional group is present in a carboxylic acid?", opts: ["−COOH","−CHO","−OH","−CO−"], ans: 0, exp: "Carboxylic acids contain the −COOH (carboxyl) group, which consists of a carbonyl (C=O) and hydroxyl (OH) on the same carbon." },
+    { q: "What is the IUPAC name for CH₃CH₂CH(CH₃)CH₃?", opts: ["2-methylbutane","3-methylbutane","2-methylpentane","isopentane"], ans: 0, exp: "Longest chain = 4 carbons (butane). Methyl branch at C2 → 2-methylbutane." },
+    { q: "Which reagents convert an alcohol to a halogenoalkane?", opts: ["HBr or PCl₃","NaOH(aq)","H₂SO₄ (conc, hot)","KMnO₄"], ans: 0, exp: "HBr converts R-OH to R-Br (substitution). PCl₃ also replaces OH with Cl." },
+    { q: "Ethanol is oxidised to ethanoic acid. Which reagent is used?", opts: ["Acidified K₂Cr₂O₇ (excess, heat under reflux)","NaOH(aq)","Concentrated H₂SO₄","Aqueous Br₂"], ans: 0, exp: "Acidified K₂Cr₂O₇ (dichromate) in excess oxidises primary alcohols first to aldehydes, then to carboxylic acids under reflux." },
+    { q: "What type of isomerism exists between butan-1-ol and ethoxyethane?", opts: ["Functional group isomerism","Chain isomerism","Position isomerism","Optical isomerism"], ans: 0, exp: "Butan-1-ol (C₄H₉OH) and ethoxyethane (C₂H₅OC₂H₅) have the same molecular formula C₄H₁₀O but different functional groups — functional group isomers." },
+    { q: "In nucleophilic substitution (SN2) of a halogenoalkane, the nucleophile attacks:", opts: ["The carbon bearing the halogen, from the back","The halogen directly","The adjacent carbon","Any carbon in the chain"], ans: 0, exp: "SN2 is a concerted back-attack: the nucleophile approaches the carbon at 180° to the leaving group, causing inversion (Walden inversion)." },
+    { q: "Which test confirms the presence of an aldehyde but not a ketone?", opts: ["Tollens' reagent (silver mirror test)","Bromine water","Litmus paper","Acidified K₂Cr₂O₇"], ans: 0, exp: "Tollens' reagent (ammoniacal silver nitrate) is reduced by aldehydes to form a silver mirror. Ketones cannot reduce Tollens'." },
+    { q: "What is produced when ethanol undergoes dehydration with concentrated H₂SO₄ at 170°C?", opts: ["Ethene","Diethyl ether","Ethanoic acid","Ethanal"], ans: 0, exp: "At 170°C with conc. H₂SO₄, ethanol undergoes elimination/dehydration to form ethene (CH₂=CH₂) and water." },
+    { q: "Esters are formed by reacting a carboxylic acid with an alcohol in the presence of:", opts: ["Concentrated H₂SO₄ (catalyst)","NaOH","Water","HCl(aq)"], ans: 0, exp: "Esterification: R-COOH + R'-OH ⇌ R-COO-R' + H₂O. Conc. H₂SO₄ acts as acid catalyst and desiccant." }
+  ],
+  measurement: [
+    { q: "A student measures the volume of a gas five times and gets consistent but inaccurate results. This is an example of:", opts: ["High precision, low accuracy","High accuracy, low precision","Random error","High accuracy and precision"], ans: 0, exp: "Consistent (reproducible) results = high precision. Inaccurate = low accuracy. This shows a systematic error." },
+    { q: "What is the uncertainty for a 50.00 cm³ burette reading?", opts: ["±0.05 cm³","±0.5 cm³","±0.005 cm³","±1 cm³"], ans: 0, exp: "A standard burette has precision ±0.05 cm³ per reading (half the smallest division of 0.1 cm³)." },
+    { q: "When multiplying/dividing measurements, the percentage uncertainty of the result is:", opts: ["The sum of the individual percentage uncertainties","The largest individual percentage uncertainty","The product of the uncertainties","Zero if careful"], ans: 0, exp: "When multiplying or dividing, add the percentage uncertainties of all measurements." },
+    { q: "A systematic error in an experiment:", opts: ["Shifts all results in the same direction","Causes random scatter","Is reduced by repeating measurements","Cannot be corrected"], ans: 0, exp: "Systematic errors consistently affect all measurements in the same way (e.g. calibration error). Repeating doesn't help; the source must be identified." },
+    { q: "To improve the reliability of experimental data, a student should:", opts: ["Repeat measurements and calculate a mean","Use a larger sample once","Ignore outliers","Always use the same instrument"], ans: 0, exp: "Repeating measurements and averaging reduces the effect of random errors and improves reliability." }
+  ]
+};
+
+const TOPICS = [
+  { id:"stoichiometry", name:"Stoichiometry", icon:"⚖", color:"#EEEDFE", textColor:"#3C3489", fillColor:"#534AB7" },
+  { id:"atomic", name:"Atomic Structure", icon:"⚛", color:"#E6F1FB", textColor:"#0C447C", fillColor:"#185FA5" },
+  { id:"bonding", name:"Bonding & Structure", icon:"🔗", color:"#EAF3DE", textColor:"#27500A", fillColor:"#3B6D11" },
+  { id:"energetics", name:"Energetics", icon:"🔥", color:"#FAEEDA", textColor:"#633806", fillColor:"#854F0B" },
+  { id:"kinetics", name:"Kinetics", icon:"⚡", color:"#FCEBEB", textColor:"#791F1F", fillColor:"#A32D2D" },
+  { id:"equilibrium", name:"Equilibrium", icon:"⇌", color:"#E1F5EE", textColor:"#085041", fillColor:"#0F6E56" },
+  { id:"acids", name:"Acids & Bases", icon:"🧪", color:"#FBEAF0", textColor:"#4B1528", fillColor:"#993556" },
+  { id:"redox", name:"Redox Chemistry", icon:"⚡", color:"#FAECE7", textColor:"#4A1B0C", fillColor:"#993C1D" },
+  { id:"organic", name:"Organic Chemistry", icon:"🧬", color:"#F1EFE8", textColor:"#2C2C2A", fillColor:"#5F5E5A" },
+  { id:"measurement", name:"Measurement & Data", icon:"📏", color:"#E6F1FB", textColor:"#042C53", fillColor:"#378ADD" }
+];
+
+const SUBTOPICS = {
+  stoichiometry: ["Molar mass","Moles & Avogadro","Empirical & molecular formula","Limiting reagent","Percentage yield","Solution concentration"],
+  atomic: ["Electron configuration","Ionisation energy","Atomic spectra","Quantum numbers","Periodic trends"],
+  bonding: ["Lewis structures","VSEPR & shapes","Intermolecular forces","Hybridisation","Polarity"],
+  energetics: ["Enthalpy changes","Hess's Law","Bond enthalpies","Calorimetry","Gibbs energy"],
+  kinetics: ["Rate laws","Collision theory","Catalysis","Activation energy","Half-life"],
+  equilibrium: ["Kc & Kp expressions","Le Chatelier's principle","Q vs K","Equilibrium calculations","Haber process"],
+  acids: ["pH calculations","Buffer solutions","Titration curves","Ka & pKa","Lewis acids"],
+  redox: ["Oxidation states","Electrochemical cells","Electrolysis","Half-reactions","Standard potentials"],
+  organic: ["Nomenclature","Reaction mechanisms","Isomerism","Functional group reactions","Spectroscopy intro"],
+  measurement: ["Uncertainty","Precision & accuracy","Significant figures","Error analysis"]
+};
+
+let state = { xp:0, streak:0, hearts:3, progress:{}, currentTopic:null, currentQuestions:[], qIndex:0, correct:0, sessionXP:0, answered:false };
+
+function getProgress(topicId){ return state.progress[topicId] || 0; }
+function setProgress(topicId, val){ state.progress[topicId] = Math.min(100, val); }
+
+function showHome(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('home').classList.add('active');
+  document.getElementById('total-xp-display').textContent = state.xp + ' XP';
+  document.getElementById('streak-text').textContent = state.streak + ' day streak';
+  renderTopics();
+}
+
+function renderTopics(){
+  const grid = document.getElementById('topic-grid');
+  grid.innerHTML = TOPICS.map(t => {
+    const p = getProgress(t.id);
+    return `<div class="topic-card" onclick="showSubtopics('${t.id}')">
+      <div class="topic-icon">${t.icon}</div>
+      <div class="topic-name">${t.name}</div>
+      <div class="topic-progress">${p}% complete</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${p}%;background:${t.fillColor};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function showSubtopics(topicId){
+  state.currentTopic = topicId;
+  const topic = TOPICS.find(t=>t.id===topicId);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('subtopic-screen').classList.add('active');
+  document.getElementById('st-topic-title').textContent = topic.name;
+  const subs = SUBTOPICS[topicId] || [];
+  const list = document.getElementById('subtopic-list');
+  const colors = ['#534AB7','#185FA5','#3B6D11','#854F0B','#A32D2D','#0F6E56','#993556'];
+  list.innerHTML = `<div onclick="startQuiz('${topicId}','all')" class="subtopic-item" style="border-color:${topic.fillColor};">
+    <div class="subtopic-dot" style="background:${topic.fillColor};"></div>
+    <div class="subtopic-info"><div class="subtopic-name" style="color:${topic.fillColor};">Practice all questions</div><div class="subtopic-count">${QUESTIONS[topicId]?.length||0} questions</div></div>
+    <span style="color:${topic.fillColor};font-size:18px;">→</span>
+  </div>` + subs.map((s,i)=>`<div class="subtopic-item" onclick="startQuiz('${topicId}','${i}')">
+    <div class="subtopic-dot" style="background:${colors[i%colors.length]};opacity:0.6;"></div>
+    <div class="subtopic-info"><div class="subtopic-name">${s}</div><div class="subtopic-count">Practice questions</div></div>
+    <span style="color:var(--color-text-secondary);font-size:16px;">→</span>
+  </div>`).join('');
+}
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+
+function startQuiz(topicId, filter){
+  const topic = TOPICS.find(t=>t.id===topicId);
+  let qs = [...(QUESTIONS[topicId]||[])];
+  qs = shuffle(qs).slice(0, 10);
+  state.currentQuestions = qs;
+  state.qIndex = 0; state.correct = 0; state.sessionXP = 0;
+  state.hearts = 3; state.answered = false;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('quiz-screen').classList.add('active');
+  const badge = document.getElementById('q-badge');
+  badge.textContent = topic.name;
+  badge.style.background = topic.color;
+  badge.style.color = topic.textColor;
+  showQuestion();
+}
+
+function showQuestion(){
+  state.answered = false;
+  const q = state.currentQuestions[state.qIndex];
+  const total = state.currentQuestions.length;
+  document.getElementById('q-num').textContent = `${state.qIndex+1} / ${total}`;
+  document.getElementById('xp-bar').style.width = (state.qIndex/total*100)+'%';
+  document.getElementById('hearts-display').textContent = '♥ '.repeat(state.hearts).trim() + '♡ '.repeat(3-state.hearts).trim();
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-image').style.display = 'none';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  const letters = ['A','B','C','D'];
+  const optionsEl = document.getElementById('options');
+  const shuffled = q.opts.map((o,i)=>({text:o,original:i})).sort(()=>Math.random()-0.5);
+  const correctText = q.opts[q.ans];
+  optionsEl.innerHTML = shuffled.map((o,i)=>`
+    <button class="option-btn" onclick="selectAnswer(this,'${o.text}','${correctText}','${escQ(q.exp)}')">
+      <span class="option-letter">${letters[i]}</span>
+      <span>${o.text}</span>
+    </button>`).join('');
+}
+
+function escQ(s){ return s.replace(/'/g,"&#39;"); }
+
+function selectAnswer(btn, selected, correct, explanation){
+  if(state.answered) return;
+  state.answered = true;
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b=>{b.disabled=true;});
+  const isCorrect = selected === correct;
+  const feedback = document.getElementById('feedback');
+  const nextBtn = document.getElementById('next-btn');
+  if(isCorrect){
+    btn.classList.add('correct');
+    state.correct++; state.sessionXP += 10; state.xp += 10;
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = '<strong>Correct!</strong> ' + explanation;
+    nextBtn.className = 'next-btn correct';
+    nextBtn.textContent = 'Continue →';
+  } else {
+    btn.classList.add('wrong');
+    state.hearts = Math.max(0, state.hearts-1);
+    document.getElementById('hearts-display').textContent = '♥ '.repeat(state.hearts).trim() + ' ♡ '.repeat(3-state.hearts).trim();
+    allBtns.forEach(b=>{if(b.querySelector('span:last-child').textContent===correct) b.classList.add('reveal');});
+    feedback.className = 'feedback-box wrong';
+    feedback.innerHTML = '<strong>Not quite.</strong> The correct answer is: <strong>' + correct + '</strong>. ' + explanation;
+    nextBtn.className = 'next-btn wrong';
+    nextBtn.textContent = 'Got it →';
+  }
+  feedback.style.display = 'block';
+  nextBtn.style.display = 'block';
+  if(state.hearts === 0){ nextBtn.textContent = 'End session →'; }
+}
+
+function nextQuestion(){
+  state.qIndex++;
+  const done = state.qIndex >= state.currentQuestions.length || state.hearts === 0;
+  if(done){ showResult(); return; }
+  showQuestion();
+}
+
+function showResult(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('result-screen').classList.add('active');
+  const total = Math.min(state.qIndex + (state.answered?1:0), state.currentQuestions.length);
+  const acc = total>0 ? Math.round(state.correct/total*100) : 0;
+  const circle = document.getElementById('result-circle');
+  const topicId = state.currentTopic;
+  const topic = TOPICS.find(t=>t.id===topicId);
+  circle.style.background = topic.color;
+  circle.style.color = topic.fillColor;
+  circle.textContent = acc >= 70 ? '🏆' : acc >= 40 ? '⭐' : '📚';
+  const msgs = acc>=80?['Excellent work!','You nailed it!']:acc>=60?['Good effort!','Keep it up!']:['Keep practicing!','You\'ll get there!'];
+  document.getElementById('result-title').textContent = msgs[0];
+  document.getElementById('result-sub').textContent = msgs[1] + ' ' + acc + '% accuracy on ' + topic.name;
+  document.getElementById('r-correct').textContent = state.correct + '/' + total;
+  document.getElementById('r-xp').textContent = '+' + state.sessionXP;
+  document.getElementById('r-acc').textContent = acc + '%';
+  setProgress(topicId, getProgress(topicId) + Math.round(acc/5));
+}
+
+function retrySession(){
+  startQuiz(state.currentTopic, 'all');
+}
+
+showHome();
+</script>
